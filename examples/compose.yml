@@ -1,0 +1,28 @@
+services:
+  sonarr:
+    image: ghcr.io/boxharbor/sonarr:latest
+    container_name: boxharbor-sonarr
+    ports:
+      - "8989:8989"
+    volumes:
+      # Configuration directory
+      - ./config:/var/lib/sonarr
+    environment:
+      # User/Group IDs (match your host user)
+      - PUID=1000
+      - PGID=1000
+      # Timezone
+      - TZ=Etc/UTC
+      # File creation mask
+      - UMASK=022
+    restart: unless-stopped
+    # Health check
+    healthcheck:
+      test: [ "CMD", "curl", "--fail", "http://localhost:8989/" ]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    # Security options (optional but recommended)
+    security_opt:
+      - no-new-privileges:true

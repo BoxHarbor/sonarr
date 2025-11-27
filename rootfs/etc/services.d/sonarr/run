@@ -1,0 +1,14 @@
+#!/bin/bash
+# Sonarr service runner
+set -e
+
+echo "[sonarr] Starting Sonarr web server..."
+
+# Change to appropriate user based on runtime mode
+if [ "$(id -u)" -eq 0 ]; then
+    # Running as root - sonarr will drop privileges itself via config
+    exec /opt/Sonarr/Sonarr -nobrowser -data=/var/lib/sonarr/
+else
+    # Running in rootless mode - already non-root
+    exec /opt/Sonarr/Sonarr -nobrowser -data=/var/lib/sonarr/
+fi

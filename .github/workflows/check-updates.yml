@@ -1,0 +1,42 @@
+name: Check Sonarr Updates
+
+on:
+  schedule:
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Get latest Sonarr version
+        id: sonarr
+        run: |
+          LATEST=$(curl -s https://api.github.com/repos/Sonarr/Sonarr/releases/latest | jq -r '.tag_name' | sed 's/v//')
+          CURRENT=$(grep -oP 'SONARR_VERSION: \K[0-9.]+' .github/workflows/build-push.yml)
+          
+          echo "latest=$LATEST" >> $GITHUB_OUTPUT
+          echo "current=$CURRENT" >> $GITHUB_OUTPUT
+          echo "needs_update=$([ "$LATEST" != "$CURRENT" ] && echo 'true' || echo 'false')" >> $GITHUB_OUTPUT
+      
+      - name: Create update PR
+        if: steps.sonarr.outputs.needs_update == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "chore: update Sonarr to ${{ steps.sonarr.outputs.latest }}"
+          branch: update/sonarr-${{ steps.sonarr.outputs.latest }}
+          title: "⬆️ Update Sonarr to ${{ steps.sonarr.outputs.latest }}"
+          body: |
+            ## 🆕 New Sonarr version detected
+            
+            **Current:** `${{ steps.sonarr.outputs.current }}`
+            **Latest:** `${{ steps.sonarr.outputs.latest }}`
+            
+            [Release Notes](https://github.com/Sonarr/Sonarr/releases/tag/v${{ steps.sonarr.outputs.latest }})
+            
+            ### ✅ Automated Tests
+            Multi-platform tests will run automatically on this PR.
+          labels: automated,update,sonarr
